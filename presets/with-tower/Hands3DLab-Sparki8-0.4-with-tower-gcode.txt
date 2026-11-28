@@ -1,7 +1,7 @@
-; Hands3DLab | SPARKX i8 0.4 mm | PLA | 15 mm side purge | with-tower
-; v0.1 for Creality Print 7.3.2: paste into Change filament G-code.
-; Cool for 1.8 s, wipe three times, retract during departure.
-; Uses the preset toolchange retract length; tower mode restores it at the tower.
+; Hands3DLab | SPARKX i8 0.4 | PLA | with-tower
+; v0.2 for Creality Print 7.3.3.6461 | Change filament G-code
+; Official four-stage feed and 5 s PLA cooling, plus pressure relief and three wipes.
+; Feed rates are capped by the incoming filament's maximum volumetric speed.
 
 {if previous_extruder >= 0 && next_extruder >= 0 && previous_extruder != next_extruder}
 {if !time_flush_has_toolchange}
@@ -9,15 +9,10 @@
 M106 S70
 G1 Z{max(position[2], z_after_toolchange + 0.4)} F600
 SET_VELOCITY_LIMIT ACCEL=10000 ACCEL_TO_DECEL=10000
-; Travel to the side, then enter the wiper at its original speed.
 G0 X266 F24000
 G0 X277 F2400
 M400
-{if filament_type[previous_extruder] == "PLA" && filament_type[next_extruder] == "PLA"}
-G4 P400
-{else}
 G4 P1000
-{endif}
 T[next_extruder]
 M83
 ; FLUSH_START
@@ -29,26 +24,20 @@ M104 S[new_filament_temp]
 M109 S[new_filament_temp]
 {endif}
 M400
-{if filament_type[previous_extruder] == "PLA" && filament_type[next_extruder] == "PLA"}
-G1 E10 F{new_filament_e_feedrate * 0.65}
-{else}
-G1 E10 F{new_filament_e_feedrate * 0.3}
-{endif}
-; EDIT SIDE_PURGE_MM: change only 15 below to the total filament length in mm.
-; Keep the total above 10 mm. The first 10 mm are fed slowly.
-G1 E{15 - 10} F{new_filament_e_feedrate * 0.8}
+G1 E5 F{min(156.9, new_filament_e_feedrate)}
+G1 E5 F{min(235.35, new_filament_e_feedrate)}
+; EDIT SIDE_PURGE_MM: 37 is the total feed length, not the nozzle size or layer height.
+; Keep the total above 13 mm: the other three stages feed 5 + 5 + 3 mm.
+G1 E{37 - 13} F{min(418.4, new_filament_e_feedrate)}
+G1 E3 F{min(120, new_filament_e_feedrate)}
 M400
 ; I8_WIPE_RETRACT
 G1 E-[new_retract_length_toolchange] F1800
-M106 S200
+M106 S220
 {if filament_type[previous_extruder] == "PETG"}
-G4 P2500
+G4 P5500
 {else}
-{if filament_type[previous_extruder] == "PLA" && filament_type[next_extruder] == "PLA"}
-G4 P1800
-{else}
-G4 P2000
-{endif}
+G4 P5000
 {endif}
 ; FLUSH_END
 ; WIPE
@@ -57,98 +46,15 @@ G0 X266 F30000
 G0 X277 F2400
 G0 X266 F30000
 G0 X277 F2400
-; Third pass, then leave the wiper more slowly.
 G0 X266 F30000
 G0 X277 F2400
 G0 X266 F6000
 M400
 M106 S70
 SET_VELOCITY_LIMIT ACCEL=5000 ACCEL_TO_DECEL=5000
-{if enable_prime_tower}
-; Stop at the side before returning to the slicer-selected tower entry.
-M400
-G4 P150
-; I8_TOWER_RETURN
-G1 X{x_after_toolchange} Y{y_after_toolchange} F24000
-M400
-G1 Z{toolchange_z} F600
-; I8_WIPE_RESTORE - recover only after reaching the tower.
-G1 E[new_retract_length_toolchange] F1800
-{endif}
+; I8_RETURN_BY_SLICER - Creality Print 7.3.3 handles XY/Z travel and retract recovery.
 ; I8_SIDE_PURGE_END
 {else}
 ; I8_TIMED_FLUSH_HANDOFF - the stock timed-flush script owns the T command.
 {endif}
 {endif}
-
-; OFFICIAL BACKUP - SPARKX i8 0.4 nozzle, Creality Print 7.3
-; Full-width brackets in this backup keep slicer macros inactive.
-; STOCK | ｛if toolchange_count > 1｝
-; STOCK | ｛if enable_prime_tower｝
-; STOCK | ｛if !time_flush_has_toolchange｝
-; STOCK |  T［next_extruder］
-; STOCK | ｛endif｝
-; STOCK | ｛if new_filament_temp >= old_filament_temp - 5 && new_filament_temp <= old_filament_temp + 5｝
-; STOCK | M104 S［new_filament_temp］
-; STOCK | ｛else｝
-; STOCK | M109 S［new_filament_temp］
-; STOCK | ｛endif｝
-; STOCK | ｛else｝
-; STOCK | ｛if !time_flush_has_toolchange｝
-; STOCK | M106 S70
-; STOCK | ｛if position［1］ - 5 >= 0 && position［1］ + 5 <= 260｝
-; STOCK | G2 Z｛z_after_toolchange + 0.4｝ I0.86 J0.86 P1 F30000
-; STOCK | ｛else｝
-; STOCK | ｛if position［1］ + 5 <= 260｝
-; STOCK | G1 Y｛position［1］ + 5｝ Z｛z_after_toolchange + 0.4｝ F30000
-; STOCK | ｛else｝
-; STOCK | G1 Y｛position［1］ - 5｝ Z｛z_after_toolchange + 0.4｝ F30000
-; STOCK | ｛endif｝
-; STOCK | ｛endif｝
-; STOCK | SET_VELOCITY_LIMIT ACCEL=10000 ACCEL_TO_DECEL=10000
-; STOCK | G0 X266 F30000
-; STOCK | G0 X277 F2400
-; STOCK | M400
-; STOCK | G4 P1000 ; Fan slowdown wait (trial: 1 s)
-; STOCK | T［next_extruder］
-; STOCK | 
-; STOCK | M83
-; STOCK | ; FLUSH_START
-; STOCK | SET_VELOCITY_LIMIT ACCEL=5000 ACCEL_TO_DECEL=5000
-; STOCK | M106 S70
-; STOCK | ; Use the new filament printing temperature
-; STOCK | ｛if new_filament_temp >= old_filament_temp - 5 && new_filament_temp <= old_filament_temp + 5｝
-; STOCK | M104 S［new_filament_temp］
-; STOCK | ｛else｝
-; STOCK | M109 S［new_filament_temp］
-; STOCK | ｛endif｝
-; STOCK | 
-; STOCK | M400
-; STOCK | G1 E10 F｛new_filament_e_feedrate * 0.3｝
-; STOCK | G1 E27 F｛new_filament_e_feedrate * 0.8｝
-; STOCK | 
-; STOCK | M400
-; STOCK | G1 E-［new_retract_length_toolchange］ F1800
-; STOCK | M106 S200
-; STOCK | ｛if filament_type［previous_extruder］ == "PETG"｝
-; STOCK | G4 P2500
-; STOCK | ｛else｝
-; STOCK | G4 P2000
-; STOCK | ｛endif｝
-; STOCK | M106 S70
-; STOCK | 
-; STOCK | ; FLUSH_END
-; STOCK | 
-; STOCK | ; WIPE
-; STOCK | SET_VELOCITY_LIMIT ACCEL=10000 ACCEL_TO_DECEL=10000
-; STOCK | G0 X266 F30000
-; STOCK | G0 X277 F2400
-; STOCK | G0 X266 F30000
-; STOCK | G0 X277 F2400
-; STOCK | G0 X266 F30000
-; STOCK | 
-; STOCK | SET_VELOCITY_LIMIT ACCEL=5000 ACCEL_TO_DECEL=5000
-; STOCK | ｛endif｝
-; STOCK | ｛endif｝
-; STOCK | ｛endif｝
-; END OFFICIAL BACKUP

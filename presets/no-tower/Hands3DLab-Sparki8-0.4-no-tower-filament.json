@@ -1,0 +1,22 @@
+{
+  "type": "filament",
+  "from": "User",
+  "name": "Hands3DLab - Sparki8 - 0.4 - PLA - v0.2",
+  "inherits": "Generic PLA @SPARKX i8 0.4 nozzle",
+  "version": "26.11.28.1",
+  "filament_settings_id": [
+    "Hands3DLab - Sparki8 - 0.4 - PLA - v0.2"
+  ],
+  "filament_pre_flush_volume": [
+    "18"
+  ],
+  "filament_minimal_purge_on_wipe_tower": [
+    "25"
+  ],
+  "filament_pre_flush_tower_time": [
+    "20"
+  ],
+  "filament_pre_flush_tower_volume": [
+    "72"
+  ]
+}

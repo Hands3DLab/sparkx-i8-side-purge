@@ -1,0 +1,70 @@
+{if toolchange_count > 1}
+{if enable_prime_tower}
+{if !time_flush_has_toolchange}
+ T[next_extruder]
+{endif}
+{if new_filament_temp >= old_filament_temp - 5 && new_filament_temp <= old_filament_temp + 5}
+M104 S[new_filament_temp]
+{else}
+M109 S[new_filament_temp]
+{endif}
+{else}
+{if !time_flush_has_toolchange}
+M106 S70
+{if position[1] - 5 >= 0 && position[1] + 5 <= 260}
+G2 Z{z_after_toolchange + 0.4} I0.86 J0.86 P1 F30000
+{else}
+{if position[1] + 5 <= 260}
+G1 Y{position[1] + 5} Z{z_after_toolchange + 0.4} F30000
+{else}
+G1 Y{position[1] - 5} Z{z_after_toolchange + 0.4} F30000
+{endif}
+{endif}
+SET_VELOCITY_LIMIT ACCEL=10000 ACCEL_TO_DECEL=10000
+G0 X266 F30000
+G0 X277 F2400
+M400
+G4 P1000 ; Fan slowdown wait (trial: 1 s)
+T[next_extruder]
+
+M83
+; FLUSH_START
+SET_VELOCITY_LIMIT ACCEL=5000 ACCEL_TO_DECEL=5000
+M106 S70
+; Use the new filament printing temperature
+{if new_filament_temp >= old_filament_temp - 5 && new_filament_temp <= old_filament_temp + 5}
+M104 S[new_filament_temp]
+{else}
+M109 S[new_filament_temp]
+{endif}
+
+M400
+G1 E5 F156.9
+G1 E5 F235.35
+G1 E24 F418.4
+G1 E3  F120
+
+M400
+G1 E-[new_retract_length_toolchange] F1800
+M106 S220
+{if filament_type[previous_extruder] == "PETG"}
+G4 P5500
+{else}
+G4 P5000
+{endif}
+M106 S70
+
+; FLUSH_END
+
+; WIPE
+SET_VELOCITY_LIMIT ACCEL=10000 ACCEL_TO_DECEL=10000
+G0 X266 F30000
+G0 X277 F2400
+G0 X266 F30000
+G0 X277 F2400
+G0 X266 F30000
+
+SET_VELOCITY_LIMIT ACCEL=5000 ACCEL_TO_DECEL=5000
+{endif}
+{endif}
+{endif}
